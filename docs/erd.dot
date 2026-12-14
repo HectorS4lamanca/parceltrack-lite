@@ -1,0 +1,72 @@
+digraph ERD {
+  graph [rankdir=LR, splines=spline, nodesep=0.7, ranksep=2.2, fontname="Helvetica", bgcolor="white", pad=0.4,
+         label="ParcelTrack Lite – Initial ERD (Group 1, STTCK3033)", labelloc=t, fontsize=18];
+  node  [shape=plain, fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=10, color="#555555", arrowhead=none];
+
+  users [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#1d2433" colspan="2"><font color="white"><b>USERS</b></font></td></tr>
+   <tr><td align="left"><b>PK</b></td><td align="left">id</td></tr>
+   <tr><td></td><td align="left">fullname</td></tr>
+   <tr><td><b>UQ</b></td><td align="left">email</td></tr>
+   <tr><td></td><td align="left">password_hash (bcrypt)</td></tr>
+   <tr><td></td><td align="left">role: admin | seller | rider</td></tr>
+   <tr><td></td><td align="left">is_active</td></tr>
+   <tr><td></td><td align="left">created_at</td></tr>
+  </table>>];
+
+  parcels [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#d9480f" colspan="2"><font color="white"><b>PARCELS</b></font></td></tr>
+   <tr><td align="left"><b>PK</b></td><td align="left">id</td></tr>
+   <tr><td><b>UQ</b></td><td align="left">tracking_number</td></tr>
+   <tr><td><b>FK</b></td><td align="left">seller_id → users</td></tr>
+   <tr><td><b>FK</b></td><td align="left">assigned_rider_id → users (nullable)</td></tr>
+   <tr><td></td><td align="left">recipient_name</td></tr>
+   <tr><td></td><td align="left">recipient_phone (text)</td></tr>
+   <tr><td></td><td align="left">recipient_address</td></tr>
+   <tr><td></td><td align="left">weight (decimal &gt; 0)</td></tr>
+   <tr><td></td><td align="left">current_status</td></tr>
+   <tr><td></td><td align="left">created_at, delivered_at</td></tr>
+  </table>>];
+
+  history [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#1c64f2" colspan="2"><font color="white"><b>STATUS_HISTORY</b></font></td></tr>
+   <tr><td align="left"><b>PK</b></td><td align="left">id</td></tr>
+   <tr><td><b>FK</b></td><td align="left">parcel_id → parcels</td></tr>
+   <tr><td></td><td align="left">status</td></tr>
+   <tr><td><b>FK</b></td><td align="left">changed_by → users</td></tr>
+   <tr><td></td><td align="left">changed_at</td></tr>
+   <tr><td></td><td align="left">proof_photo_key (nullable)</td></tr>
+  </table>>];
+
+  audit [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#0e9f6e" colspan="2"><font color="white"><b>AUDIT_LOGS</b></font></td></tr>
+   <tr><td align="left"><b>PK</b></td><td align="left">id</td></tr>
+   <tr><td><b>FK</b></td><td align="left">actor_user_id → users (nullable)</td></tr>
+   <tr><td></td><td align="left">event_type, outcome</td></tr>
+   <tr><td></td><td align="left">detail, ip_address</td></tr>
+   <tr><td></td><td align="left">occurred_at</td></tr>
+  </table>>];
+
+  rate [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+   <tr><td bgcolor="#6b7280" colspan="2"><font color="white"><b>RATE_LIMIT_EVENTS</b></font></td></tr>
+   <tr><td align="left"><b>PK</b></td><td align="left">id</td></tr>
+   <tr><td></td><td align="left">action: login_fail | track_lookup</td></tr>
+   <tr><td></td><td align="left">subject (email or IP)</td></tr>
+   <tr><td></td><td align="left">ip_address, attempted_at</td></tr>
+   <tr><td colspan="2"><i>standalone – supports SR03 / SR07</i></td></tr>
+  </table>>];
+
+  users -> parcels [label="Seller 1 — 0..* (seller_id)"];
+  users -> parcels [label="Rider 0..1 — 0..* (assigned_rider_id)"];
+  parcels -> history [label="1 — 1..*"];
+  users -> history [label="1 — 0..* (changed_by)"];
+  users -> audit [label="0..1 — 0..*"];
+  {rank=same; parcels; audit}
+  {rank=same; history; rate}
+}
